@@ -2,14 +2,31 @@ import SwiftUI
 
 struct ChatView: View {
     @ObservedObject var viewModel: ChatViewModel
+    let onClose: () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
+            headerBar
             chatTranscript
             inputSection
             quickActions
         }
         .padding(16)
+        .background(KeyEventHandlingView(onEscape: onClose))
+    }
+
+    private var headerBar: some View {
+        HStack {
+            Text("ARABA")
+                .font(.system(size: 14, weight: .semibold))
+            Spacer()
+            Button(action: onClose) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .buttonStyle(.plain)
+            .help("Close")
+        }
     }
 
     private var chatTranscript: some View {
@@ -150,5 +167,59 @@ struct SendTextView: NSViewRepresentable {
             }
             return false
         }
+    }
+}
+
+struct KeyEventHandlingView: NSViewRepresentable {
+    var onEscape: () -> Void
+
+    func makeNSView(context: Context) -> KeyEventView {
+        let view = KeyEventView()
+        view.onEscape = onEscape
+        DispatchQueue.main.async {
+            view.window?.makeFirstResponder(view)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: KeyEventView, context: Context) {
+        nsView.onEscape = onEscape
+        DispatchQueue.main.async {
+            nsView.window?.makeFirstResponder(nsView)
+        }
+    }
+}
+
+final class KeyEventView: NSView {
+    var onEscape: (() -> Void)?
+    private var monitor: Any?
+
+    override var acceptsFirstResponder: Bool {
+        true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 {
+            onEscape?()
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        monitor.map { NSEvent.removeMonitor($0) }
+        guard window != nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53 {
+                self?.onEscape?()
+                return nil
+            }
+            return event
+        }
+    }
+
+    deinit {
+        monitor.map { NSEvent.removeMonitor($0) }
     }
 }

@@ -26,7 +26,11 @@ final class StatusBarController {
     private func configurePopover() {
         popover.contentSize = NSSize(width: 420, height: 640)
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView: ContentView(viewModel: viewModel))
+        popover.contentViewController = NSHostingController(
+            rootView: ContentView(viewModel: viewModel, onClose: { [weak self] in
+                self?.closePopover()
+            })
+        )
     }
 
     @objc private func togglePopover(_ sender: Any?) {
@@ -36,5 +40,9 @@ final class StatusBarController {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    func closePopover() {
+        popover.performClose(nil)
     }
 }
